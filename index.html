@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern To-Do List</title>
+    <!-- 
+       Single File To-Do List App
+       Features:
+       - Add, toggle, delete tasks
+       - LocalStorage persistence
+       - Animations
+       - Responsive UI
+    -->
+    <style>
+        :root {
+            --primary-color: #6366f1; /* Indigo 500 */
+            --primary-hover: #4f46e5;
+            --bg-gradient-start: #e0e7ff;
+            --bg-gradient-end: #fae8ff;
+            --text-color: #1f2937;
+            --text-light: #6b7280;
+            --danger-color: #ef4444;
+            --card-bg: #ffffff;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        .container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 480px;
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .stats {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        button.add-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button.add-btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        button.add-btn:active {
+            transform: translateY(1px);
+        }
+
+        ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        li {
+            background: #f9fafb;
+            padding: 12px 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: var(--transition);
+            animation: slideIn 0.3s ease-out forwards;
+            opacity: 0; /* Start invisible for animation */
+            border: 1px solid transparent;
+        }
+
+        li:hover {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-color: #e5e7eb;
+        }
+
+        /* Checkbox styling */
+        .checkbox-wrapper {
+            position: relative;
+            width: 20px;
+            height: 20px;
+        }
+
+        input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--text-light);
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+        }
+
+        input[type="checkbox"]:checked {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        input[type="checkbox"]:checked::after {
+            content: '✓';
+            color: white;
+            position: absolute;
+            font-size: 14px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: block;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 1rem;
+            transition: var(--transition);
+            /* Handle long text */
+            word-break: break-word;
+        }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger-color);
+            background-color: #fee2e2;
+        }
+
+        /* Completed State */
+        li.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-light);
+        }
+
+        li.completed {
+            background-color: #f3f4f6;
+            opacity: 0.8;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            color: var(--text-light);
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .empty-state.visible {
+            display: block;
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+        }
+
+        .fade-out {
+            animation: fadeOut 0.3s ease-out forwards;
+        }
+
+        /* Utility */
+        .hidden {
+            display: none !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>My Tasks</h1>
+            <div class="stats" id="stats">0 completed of 0 total</div>
+        </header>
+
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="What needs to be done?" aria-label="New task">
+            <button id="addBtn" class="add-btn">Add</button>
+        </div>
+
+        <ul id="taskList">
+            <!-- Tasks will be added here -->
+        </ul>
+        
+        <div id="emptyState" class="empty-state visible">
+            <p>No tasks yet. Add one above! ✨</p>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let tasks = [];
+
+        // --- DOM Elements ---
+        const taskInput = document.getElementById('taskInput');
+        const addBtn = document.getElementById('addBtn');
+        const taskList = document.getElementById('taskList');
+        const statsEl = document.getElementById('stats');
+        const emptyState = document.getElementById('emptyState');
+
+        // --- Persistence ---
+        function loadTasks() {
+            const stored = localStorage.getItem('my_tasks');
+            if (stored) {
+                try {
+                    tasks = JSON.parse(stored);
+                } catch (e) {
+                    console.error('Failed to parse tasks', e);
+                    tasks = [];
+                }
+            }
+            renderAll();
+        }
+
+        function saveTasks() {
+            localStorage.setItem('my_tasks', JSON.stringify(tasks));
+            updateStats();
+            toggleEmptyState();
+        }
+
+        // --- Core Functions ---
+        function addTask() {
+            const text = taskInput.value.trim();
+            if (!text) return;
+
+            const newTask = {
+                id: Date.now(),
+                text: text,
+                completed: false
+            };
+
+            tasks.push(newTask);
+            saveTasks();
+            renderTask(newTask); // Optimize: only render the new one
+            
+            taskInput.value = '';
+            taskInput.focus();
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasks();
+                // Update UI directly without full re-render for smoothness
+                const li = document.getElementById(`task-${id}`);
+                if (li) {
+                    if (task.completed) {
+                        li.classList.add('completed');
+                    } else {
+                        li.classList.remove('completed');
+                    }
+                }
+            }
+        }
+
+        function deleteTask(id) {
+            const li = document.getElementById(`task-${id}`);
+            if (li) {
+                // Add fade out class first
+                li.classList.add('fade-out');
+                
+                // Wait for animation to finish before removing from DOM and state
+                li.addEventListener('animationend', () => {
+                    tasks = tasks.filter(t => t.id !== id);
+                    saveTasks(); // This will trigger UI updates if relying on full render, but here we manually removed
+                    li.remove();
+                    // Update stats and empty state manually after removal since we didn't call renderAll
+                    updateStats(); 
+                    toggleEmptyState();
+                }, { once: true });
+            }
+        }
+
+        // --- UI Rendering ---
+        function renderAll() {
+            taskList.innerHTML = '';
+            tasks.forEach(task => renderTask(task, false)); // false = no animation on initial load? optional
+            updateStats();
+            toggleEmptyState();
+        }
+
+        function renderTask(task) {
+            const li = document.createElement('li');
+            li.id = `task-${task.id}`;
+            if (task.completed) li.classList.add('completed');
+
+            // Checkbox
+            const checkboxWrapper = document.createElement('div');
+            checkboxWrapper.className = 'checkbox-wrapper';
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = task.completed;
+            checkbox.onclick = (e) => {
+                // Prevent bubbling if needed, though here nice to have click on row? 
+                // Let's keep checkbox independent
+                e.stopPropagation();
+                toggleTask(task.id);
+            };
+
+            checkboxWrapper.appendChild(checkbox);
+
+            // Text
+            const span = document.createElement('span');
+            span.className = 'task-text';
+            span.textContent = task.text;
+            // Allow clicking text to toggle? optional. Let's stick to checkbox for clarity.
+
+            // Delete Button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '&times;'; // standard X
+            deleteBtn.ariaLabel = 'Delete task';
+            deleteBtn.onclick = (e) => {
+                e.stopPropagation();
+                deleteTask(task.id);
+            };
+
+            li.appendChild(checkboxWrapper);
+            li.appendChild(span);
+            li.appendChild(deleteBtn);
+
+            // Prepend new tasks to top or Append? List usually Append.
+            // Let's append to bottom.
+            // But if we want newest first, we should prepend.
+            // Request didn't specify order. Let's do append (standard).
+            // Actually, for a TODO list, often newest is vital. Let's prepend to show at top if we want, or just append.
+            // I'll stick to append for now.
+            taskList.appendChild(li);
+        }
+
+        function updateStats() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            statsEl.textContent = `${completed} completed of ${total} total`;
+        }
+
+        function toggleEmptyState() {
+            if (tasks.length === 0) {
+                emptyState.classList.add('visible');
+            } else {
+                emptyState.classList.remove('visible');
+            }
+        }
+
+        // --- Event Listeners ---
+        addBtn.addEventListener('click', addTask);
+        
+        taskInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        // Initialize
+        loadTasks();
+
+    </script>
+</body>
+</html>
